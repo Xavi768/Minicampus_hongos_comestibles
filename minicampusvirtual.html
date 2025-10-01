@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MiniCampus | Reconocimiento y cultivo de hongos comestibles</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#111827; --card:#1f2937;
+    --accent:#22c55e; --accent-2:#06b6d4; --text:#e5e7eb; --muted:#9ca3af;
+    --danger:#ef4444; --warning:#f59e0b; --ok:#10b981;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:linear-gradient(120deg,#0b122d,#0f172a 40%,#0c1a24);
+    color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    display:flex; min-height:100vh;}
+  aside{width:320px; background:rgba(17,24,39,0.9); backdrop-filter: blur(6px);
+    border-right:1px solid rgba(255,255,255,0.08); padding:24px; position:sticky; top:0; height:100vh; overflow:auto;}
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+  .brand .logo{width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid; place-items:center; color:#0b122d; font-weight:800;}
+  .brand h1{font-size:18px; margin:0}
+  .brand small{color:var(--muted)}
+  nav h2{font-size:14px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin:22px 0 10px}
+  .menu a{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px;
+    color:var(--text); text-decoration:none; margin-bottom:6px; transition:.2s;}
+  .menu a:hover{background:rgba(255,255,255,0.06)}
+  .menu a.active{background:rgba(34,197,94,0.18); outline:1px solid rgba(34,197,94,0.5)}
+  .progress{margin-top:16px; background:rgba(255,255,255,0.06); border-radius:10px; overflow:hidden}
+  .progress .bar{height:10px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%}
+  .progress small{display:block; margin-top:8px; color:var(--muted)}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .badge{padding:6px 10px; border:1px dashed rgba(255,255,255,0.25); border-radius:999px; font-size:12px; color:var(--muted)}
+  .badge.unlocked{border-style:solid; color:#fff; border-color:var(--accent); background:rgba(34,197,94,0.18)}
+  main{flex:1; padding:28px; max-width:1200px; margin:0 auto}
+  .topbar{display:flex; align-items:center; gap:12px; justify-content:space-between; margin-bottom:18px}
+  .scorecard{display:flex; gap:16px}
+  .chip{background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:10px 14px}
+  .chip strong{color:#fff}
+  .grid{display:grid; grid-template-columns:repeat(12,1fr); gap:16px}
+  .card{grid-column:span 12; background:var(--card); border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px; padding:18px}
+  @media(min-width:900px){.card.half{grid-column:span 6} .card.third{grid-column:span 4}}
+  h3{margin:0 0 10px; font-size:20px}
+  h4{margin:10px 0 8px; font-size:16px; color:#fff}
+  p{color:#d1d5db}
+  .divider{height:1px; background:rgba(255,255,255,0.08); margin:12px 0}
+  table{width:100%; border-collapse:collapse; margin-top:8px; font-size:14px}
+  th,td{border-bottom:1px solid rgba(255,255,255,0.08); padding:8px; text-align:left}
+  th{color:#fff}
+  .schema{display:flex; gap:12px; flex-wrap:wrap; margin-top:10px}
+  .schema .box{flex:1 1 220px; border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:10px; background:rgba(255,255,255,0.04)}
+  .question{margin:8px 0; padding:10px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08)}
+  .answers label{display:block; margin:6px 0; cursor:pointer}
+  .feedback{margin-top:6px; font-weight:600}
+  .feedback.ok{color:var(--ok)} .feedback.no{color:var(--danger)}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#0b122d; border:none; border-radius:12px;
+    font-weight:700; padding:8px 12px; cursor:pointer; transition:.2s;}
+  .btn.secondary{background:rgba(255,255,255,0.08); color:#fff; border:1px solid rgba(255,255,255,0.12)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .match-area{display:flex; gap:12px; flex-wrap:wrap; margin-top:10px}
+  .draggable{padding:8px 10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+    border-radius:10px; cursor:grab}
+  .dropzone{min-height:48px; flex:1 1 220px; border:2px dashed rgba(255,255,255,0.25); border-radius:12px; padding:8px}
+  .timer{font-weight:700; color:var(--warning)}
+  .glossary{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+  .term{padding:10px; border:1px solid rgba(255,255,255,0.12); border-radius:12px; background:rgba(255,255,255,0.04); cursor:pointer}
+  .definition{margin-top:6px; color:#cbd5e1; display:none}
+  .timeline{position:relative; padding-left:24px}
+  .timeline::before{content:""; position:absolute; left:8px; top:0; bottom:0; width:3px; background:rgba(255,255,255,0.12); border-radius:2px}
+  .event{position:relative; margin:10px 0; padding-left:18px}
+  .event::before{content:""; position:absolute; left:-3px; top:4px; width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:0 0 0 3px rgba(255,255,255,0.08)}
+  .sim-controls{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:8px}
+  .sim-controls label{font-size:12px; color:var(--muted)}
+  .sim-controls input,.sim-controls select{width:100%; padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.06); color:#fff}
+  .sim-output{margin-top:10px; padding:10px; border-radius:12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12)}
+  footer{margin-top:18px; color:var(--muted); font-size:12px}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <div class="logo">MC</div>
+    <div>
+      <h1>MiniCampus Hongos</h1>
+      <small>Reconocimiento y cultivo de hongos comestibles</small>
+    </div>
+  </div>
+
+  <nav>
+    <h2>Menú</h2>
+    <div class="menu">
+      <a href="#" class="active" data-view="inicio">🏠 Inicio</a>
+      <a href="#" data-view="modulo1">🍄 Módulo 1: Reconocimiento</a>
+      <a href="#" data-view="modulo2">🌱 Módulo 2: Sustratos y siembra</a>
+      <a href="#" data-view="modulo3">💧 Módulo 3: Microclima</a>
+      <a href="#" data-view="modulo4">🧺 Módulo 4: Cosecha y poscosecha</a>
+      <a href="#" data-view="modulo5">🔬 Módulo 5: Inocuidad y riesgos</a>
+      <a href="#" data-view="juegos">🎮 Juegos</a>
+      <a href="#" data-view="glosario">📚 Glosario</a>
+      <a href="#" data-view="linea">🕒 Línea de tiempo</a>
+      <a href="#" data-view="sim">🧪 Simulador</a>
+      <a href="#" data-view="progreso">🏆 Progreso</a>
+    </div>
+  </nav>
+
+  <div class="progress">
+    <div class="bar" id="progressBar"></div>
+    <small>Progreso global: <span id="progressPct">0%</span></small>
+  </div>
+
+  <div class="badges" id="badges">
+    <div class="badge" data-badge="starter">Starter</div>
+    <div class="badge" data-badge="mod1">Módulo 1</div>
+    <div class="badge" data-badge="mod2">Módulo 2</div>
+    <div class="badge" data-badge="mod3">Módulo 3</div>
+    <div class="badge" data-badge="mod4">Módulo 4</div>
+    <div class="badge" data-badge="mod5">Módulo 5</div>
+    <div class="badge" data-badge="perfect">Puntuación perfecta</div>
+    <div class="badge" data-badge="expert">Experto en reconocimiento</div>
+  </div>
+
+  <footer>MiniCampus v1.1 — Aprendizaje activo y gamificado</footer>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h2>MiniCampus: Reconocimiento y cultivo de hongos comestibles</h2>
+      <p id="welcome">Este campus integra contenido práctico. El Módulo 1 está completamente poblado: resúmenes, ejemplos, tablas, tests y juegos.</p>
+    </div>
+    <div class="scorecard">
+      <div class="chip">Puntos acumulados: <strong id="score">0</strong></div>
+      <div class="chip">Módulos completados: <strong id="completed">0</strong>/5</div>
+    </div>
+  </div>
+
+  <section id="view-inicio" class="grid">
+    <div class="card half">
+      <h3>Cómo usar este MiniCampus</h3>
+      <p>Explora los módulos en el menú lateral. Cada uno incluye resumen, ejemplos reales, recursos visuales, test autocorregibles y actividades interactivas. Completa los tests para sumar puntos y desbloquear badges. La barra de progreso sube al finalizar módulos.</p>
+      <div class="divider"></div>
+      <p><strong>Nota:</strong> Continuaremos poblando los Módulos 2–5 con tu PDF. El Módulo 1 ya contiene contenido listo para aprendizaje.</p>
+    </div>
+    <div class="card half">
+      <h3>Objetivos de aprendizaje</h3>
+      <div class="schema">
+        <div class="box"><h4>Reconocimiento</h4><p>Identificar especies comestibles y diferenciar rasgos morfológicos seguros.</p></div>
+        <div class="box"><h4>Producción</h4><p>Diseñar sustratos y protocolos de inoculación y fructificación.</p></div>
+        <div class="box"><h4>Microclima</h4><p>Controlar temperatura, humedad y ventilación para maximizar rendimiento.</p></div>
+        <div class="box"><h4>Calidad e inocuidad</h4><p>Aplicar prácticas seguras de cosecha, almacenamiento y evaluación de riesgos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULO 1 COMPLETO -->
+  <section id="view-modulo1" class="grid" style="display:none">
+    <div class="card">
+      <h3>Módulo 1: Reconocimiento de hongos comestibles y seguridad</h3>
+      <p><strong>Resumen:</strong> Aprenderás criterios morfológicos y de verificación para distinguir hongos comestibles de especies tóxicas, con énfasis en el uso de “rasgos críticos” (anillo, volva, láminas, esporada) y procedimientos de seguridad. Incluye claves prácticas, tablas comparativas y un test con retroalimentación inmediata.</p>
+
+      <h4>Claves de reconocimiento (paso a paso)</h4>
+      <ul>
+        <li><strong>Rasgos macro:</strong> Sombrero (forma, textura), láminas/poros (color y densidad), pie (presencia de anillo), base (volva o bulbo).</li>
+        <li><strong>Rasgos micro-funcionales:</strong> Esporada (color del polvo de esporas), olor característico, cambios de color por oxidación.</li>
+        <li><strong>Hábitat y sustrato:</strong> Lignícola vs. humícola; asociado a madera muerta, praderas o compost.</li>
+        <li><strong>Regla de seguridad:</strong> Ante duda, evitar consumo y no mezclar con lote sano.</li>
+      </ul>
+
+      <h4>Ejemplos aplicados</h4>
+      <ul>
+        <li><strong>Comparación de mercado:</strong> Pleurotus (sombrero en forma de ostra, láminas blancas, sin volva) vs. Agaricus (láminas rosadas a oscuras, anillo presente, sin volva).</li>
+        <li><strong>Salida guiada:</strong> Ficha de campo: foto de sombrero y láminas, detalle de pie/base, nota de hábitat, prueba de esporada en papel blanco/negro.</li>
+      </ul>
+
+      <h4>Recursos visuales comparativos</h4>
+      <table>
+        <thead><tr><th>Rasgo</th><th>Descripción segura típica</th><th>Advertencia</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Sombrero</td><td>Convexo a plano, carnoso, márgenes regulares</td><td>Sombreros muy vistosos o con verrugas pueden indicar especies tóxicas</td><td>Pleurotus ostreatus</td>
+          </tr>
+          <tr>
+            <td>Láminas</td><td>Blancas/crema (Pleurotus) o rosadas p→pardas (Agaricus)</td><td>Blancas inmutables con volva y anillo: alerta (posibles Amanita)</td><td>Agaricus bisporus</td>
+          </tr>
+          <tr>
+            <td>Anillo</td><td>Ausente en Pleurotus; presente en Agaricus</td><td>Anillo + volva en la base = no consumir</td><td>Agaricus (anillo simple)</td>
+          </tr>
+          <tr>
+            <td>Base (volva)</td><td>Ausente en especies cultivadas comunes</td><td>Volva visible indica riesgo (Amanita spp.)</td><td>—</td>
+          </tr>
+          <tr>
+            <td>Esporada</td><td>Blanca (Pleurotus), chocolate (Agaricus)</td><td>Desconocida o contradictoria: descartar</td><td>Prueba en papel doble</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="divider"></div>
+      <h4>Checklist de seguridad</h4>
+      <div class="schema">
+        <div class="box"><h4>Identificación</h4><p>Confirmar 3 rasgos clave (láminas, anillo, base) + esporada.</p></div>
+        <div class="box"><h4>Procedencia</h4><p>Preferir cultivo controlado; evitar mezcla de silvestres.</p></div>
+        <div class="box"><h4>Manejo</h4><p>No lavar en exceso; refrigerar en empaque respirable.</p></div>
+        <div class="box"><h4>Ante duda</h4><p>No consumir; aislar lote y consultar experto.</p></div>
+      </div>
+
+      <div class="divider"></div>
+      <h4>Test de autoevaluación</h4>
+      <div id="quiz1"></div>
+      <button class="btn" onclick="submitQuiz(1)">Enviar respuestas</button>
+      <span id="quiz1-result" style="margin-left:8px"></span>
+
+      <div class="divider"></div>
+      <h4>Actividad guiada: prueba de esporada</h4>
+      <p>Coloca el sombrero con láminas hacia abajo sobre papel blanco y negro, cubre con vaso, espera 6–12 h. Observa el color del polvo de esporas y compáralo con la tabla. Registra foto y resultado.</p>
+    </div>
+  </section>
+
+  <!-- Módulo 2 (placeholder, lo llenamos después) -->
+  <section id="view-modulo2" class="grid" style="display:none">
+    <div class="card">
+      <h3>Módulo 2: Sustratos y siembra</h3>
+      <p><strong>Resumen:</strong> Se abordarán formulaciones de sustratos, pasteurización/esterilización, inoculación y manejo inicial del micelio. Próximamente poblado con tu PDF.</p>
+      <div class="divider"></div>
+      <h4>Test de autoevaluación</h4>
+      <div id="quiz2"></div>
+      <button class="btn" onclick="submitQuiz(2)">Enviar respuestas</button>
+      <span id="quiz2-result" style="margin-left:8px"></span>
+    </div>
+  </section>
+
+  <!-- Módulo 3 (placeholder) -->
+  <section id="view-modulo3" class="grid" style="display:none">
+    <div class="card">
+      <h3>Módulo 3: Microclima (temperatura, humedad, ventilación)</h3>
+      <p><strong>Resumen:</strong> Parámetros de fructificación y control de CO₂. Próximamente.</p>
+      <div class="divider"></div>
+      <h4>Test de autoevaluación</h4>
+      <div id="quiz3"></div>
+      <button class="btn" onclick="submitQuiz(3)">Enviar respuestas</button>
+      <span id="quiz3-result" style="margin-left:8px"></span>
+    </div>
+  </section>
+
+  <!-- Módulo 4 (placeholder) -->
+  <section id="view-modulo4" class="grid" style="display:none">
+    <div class="card">
+      <h3>Módulo 4: Cosecha y poscosecha</h3>
+      <p><strong>Resumen:</strong> Buenas prácticas de corte, limpieza y frío. Próximamente.</p>
+      <div class="divider"></div>
+      <h4>Test de autoevaluación</h4>
+      <div id="quiz4"></div>
+      <button class="btn" onclick="submitQuiz(4)">Enviar respuestas</button>
+      <span id="quiz4-result" style="margin-left:8px"></span>
+    </div>
+  </section>
+
+  <!-- Módulo 5 (placeholder) -->
+  <section id="view-modulo5" class="grid" style="display:none">
+    <div class="card">
+      <h3>Módulo 5: Inocuidad y riesgos</h3>
+      <p><strong>Resumen:</strong> Identificación de riesgos y controles preventivos. Próximamente.</p>
+      <div class="divider"></div>
+      <h4>Test de autoevaluación</h4>
+      <div id="quiz5"></div>
+      <button class="btn" onclick="submitQuiz(5)">Enviar respuestas</button>
+      <span id="quiz5-result" style="margin-left:8px"></span>
+    </div>
+  </section>
+
+  <!-- Juegos -->
+  <section id="view-juegos" class="grid" style="display:none">
+    <div class="card half">
+      <h3>Juego 1: Emparejar conceptos (Reconocimiento)</h3>
+      <p>Arrastra cada concepto hacia su definición correcta.</p>
+      <div class="match-area" id="matchArea">
+        <div class="draggable" draggable="true" data-key="volva">Volva</div>
+        <div class="draggable" draggable="true" data-key="anillo">Anillo</div>
+        <div class="draggable" draggable="true" data-key="esporada">Esporada</div>
+        <div class="draggable" draggable="true" data-key="laminas">Láminas</div>
+        <div class="dropzone" data-accept="volva"><strong>Estructura en la base, tipo “saco”</strong></div>
+        <div class="dropzone" data-accept="anillo"><strong>Membrana en el pie (velo parcial)</strong></div>
+        <div class="dropzone" data-accept="esporada"><strong>Color del polvo de esporas</strong></div>
+        <div class="dropzone" data-accept="laminas"><strong>Superficie bajo el sombrero</strong></div>
+      </div>
+      <button class="btn" onclick="checkMatches()">Comprobar</button>
+      <span id="matchResult" style="margin-left:8px"></span>
+    </div>
+    <div class="card half">
+      <h3>Juego 2: Completar frases (cronometrado)</h3>
+      <p>Completa antes de que acabe el tiempo. <span class="timer" id="timer">25</span>s</p>
+      <p><em>Si hay volva visible en la base y anillo en el pie, lo prudente es ______.</em></p>
+      <input id="fillBlank" placeholder="Escribe tu respuesta..." />
+      <button class="btn" onclick="checkFillBlank()">Enviar</button>
+      <span id="fillResult" style="margin-left:8px"></span>
+    </div>
+  </section>
+
+  <!-- Glosario -->
+  <section id="view-glosario" class="grid" style="display:none">
+    <div class="card">
+      <h3>Glosario dinámico</h3>
+      <div class="glossary" id="glossary"></div>
+    </div>
+  </section>
+
+  <!-- Línea de tiempo -->
+  <section id="view-linea" class="grid" style="display:none">
+    <div class="card">
+      <h3>Línea de tiempo interactiva</h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <!-- Simulador -->
+  <section id="view-sim" class="grid" style="display:none">
+    <div class="card">
+      <h3>Simulador básico de cultivo</h3>
+      <p>Ajusta los parámetros y observa el rendimiento estimado.</p>
+      <div class="sim-controls">
+        <div>
+          <label>Género</label>
+          <select id="simGenus">
+            <option value="pleurotus">Pleurotus</option>
+            <option value="agaricus">Agaricus</option>
+          </select>
+        </div>
+        <div>
+          <label>Temperatura (°C)</label>
+          <input type="number" id="simTemp" value="22" />
+        </div>
+        <div>
+          <label>Humedad (%)</label>
+          <input type="number" id="simHum" value="90" />
+        </div>
+        <div>
+          <label>Spawn (%)</label>
+          <input type="number" id="simSpawn" value="7" />
+        </div>
+      </div>
+      <button class="btn" onclick="runSim()">Calcular rendimiento</button>
+      <div class="sim-output" id="simOut"></div>
+    </div>
+  </section>
+
+  <!-- Progreso -->
+  <section id="view-progreso" class="grid" style="display:none">
+    <div class="card half">
+      <h3>Resumen de progreso</h3>
+      <p>Módulos completados, puntuación y badges desbloqueados.</p>
+      <ul id="progressList"></ul>
+    </div>
+    <div class="card half">
+      <h3>Badges</h3>
+      <div class="badges" id="badgesView"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Estado global
+  const state = {
+    score: 0,
+    completedModules: { 1:false, 2:false, 3:false, 4:false, 5:false },
+    badges: { starter:true, mod1:false, mod2:false, mod3:false, mod4:false, mod5:false, perfect:false, expert:false },
+    quizzes: {
+      1: [
+        { q:"¿Qué combinación de rasgos debe activar máxima precaución?",
+          a:["Sombrero convexo y láminas blancas","Anillo en el pie y volva en la base","Láminas rosadas y sin volva"],
+          correct:1, exp:"Anillo + volva es típico en Amanita; no consumir." },
+        { q:"La esporada ayuda principalmente a:",
+          a:["Determinar color del sombrero","Confirmar grupo por color de esporas","Medir tamaño del pie"],
+          correct:1, exp:"El color de esporas apoya la identificación (p.ej., blanca vs. chocolate)." },
+        { q:"Cuándo descartar un ejemplar silvestre:",
+          a:["Si presenta rasgos contradictorios o no confirmados","Si se parece a uno del mercado","Si huele a tierra"],
+          correct:0, exp:"Ante duda, se descarta y no se mezcla con el lote." },
+        { q:"Pleurotus seguro suele presentar:",
+          a:["Volva visible","Anillo doble","Láminas blancas y ausencia de volva/anillo"],
+          correct:2, exp:"Pleurotus carece de volva y anillo; láminas claras." },
+        { q:"Agaricus comestible común se caracteriza por:",
+          a:["Láminas que pasan de rosadas a pardas y anillo presente","Volva prominente","Esporada verde"],
+          correct:0, exp:"Agaricus tiene anillo y láminas que oscurecen con maduración." }
+      ],
+      2: [
+        { q:"Placeholder 1", a:["A","B","C"], correct:0, exp:"Próximamente." },
+        { q:"Placeholder 2", a:["A","B","C"], correct:1, exp:"Próximamente." },
+        { q:"Placeholder 3", a:["A","B","C"], correct:2, exp:"Próximamente." }
+      ],
+      3: [
+        { q:"Placeholder 1", a:["A","B","C"], correct:0, exp:"Próximamente." },
+        { q:"Placeholder 2", a:["A","B","C"], correct:1, exp:"Próximamente." },
+        { q:"Placeholder 3", a:["A","B","C"], correct:2, exp:"Próximamente." }
+      ],
+      4: [
+        { q:"Placeholder 1", a:["A","B","C"], correct:0, exp:"Próximamente." },
+        { q:"Placeholder 2", a:["A","B","C"], correct:1, exp:"Próximamente." },
+        { q:"Placeholder 3", a:["A","B","C"], correct:2, exp:"Próximamente." }
+      ],
+      5: [
+        { q:"Placeholder 1", a:["A","B","C"], correct:0, exp:"Próximamente." },
+        { q:"Placeholder 2", a:["A","B","C"], correct:1, exp:"Próximamente." },
+        { q:"Placeholder 3", a:["A","B","C"], correct:2, exp:"Próximamente." }
+      ]
+    }
+  };
+
+  // Navegación
+  document.querySelectorAll('.menu a').forEach(a=>{
+    a.addEventListener('click',e=>{
+      e.preventDefault();
+      document.querySelectorAll('.menu a').forEach(x=>x.classList.remove('active'));
+      a.classList.add('active');
+      const view = a.getAttribute('data-view');
+      document.querySelectorAll('main section').forEach(s=>s.style.display='none');
+      document.getElementById('view-'+view).style.display='block';
+      if(view==='progreso'){renderProgress();}
+    })
+  });
+
+  // Render quizzes
+  function renderQuiz(n){
+    const container = document.getElementById('quiz'+n);
+    if(!container) return;
+    container.innerHTML='';
+    state.quizzes[n].forEach((q,i)=>{
+      const div=document.createElement('div'); div.className='question';
+      div.innerHTML=`<strong>${i+1}. ${q.q}</strong>
+        <div class="answers">
+          ${q.a.map((opt,idx)=>`<label><input type="radio" name="q${n}-${i}" value="${idx}"/> ${opt}</label>`).join('')}
+        </div>
+        <div class="feedback" id="fb-${n}-${i}"></div>`;
+      container.appendChild(div);
+    });
+  }
+  [1,2,3,4,5].forEach(renderQuiz);
+
+  // Submit quiz
+  function submitQuiz(n){
+    let scoreLocal=0; const total=state.quizzes[n].length;
+    state.quizzes[n].forEach((q,i)=>{
+      const radios=[...document.querySelectorAll(`input[name="q${n}-${i}"]`)];
+      const sel=radios.find(r=>r.checked);
+      const fb=document.getElementById(`fb-${n}-${i}`);
+      if(!sel){ fb.textContent='Selecciona una respuesta.'; fb.className='feedback no'; return; }
+      if(+sel.value===q.correct){ fb.textContent='Correcto: '+q.exp; fb.className='feedback ok'; scoreLocal++; }
+      else{ fb.textContent='Incorrecto: '+q.exp; fb.className='feedback no'; }
+    });
+    document.getElementById(`quiz${n}-result`).textContent=`Puntuación: ${scoreLocal}/${total}`;
+    const newlyCompleted = (scoreLocal===total) && !state.completedModules[n];
+    if(newlyCompleted){
+      state.completedModules[n]=true; unlockBadge('mod'+n);
+      state.score += 20; // recompensa por completar perfecto
+      if(n===1) unlockBadge('expert');
+    } else {
+      state.score += 10; // intento enviado
+    }
+    updateTop();
+    updateProgress();
+    checkPerfectBadge();
+  }
+
+  // Progress
+  function updateTop(){
+    const completed = Object.values(state.completedModules).filter(x=>x).length;
+    document.getElementById('score').textContent=state.score;
+    document.getElementById('completed').textContent=completed;
+  }
+  function updateProgress(){
+    const completed = Object.values(state.completedModules).filter(x=>x).length;
+    const pct = Math.round((completed/5)*100);
+    document.getElementById('progressBar').style.width=pct+'%';
+    document.getElementById('progressPct').textContent=pct+'%';
+    renderBadges();
+  }
+  function unlockBadge(key){
+    state.badges[key]=true; renderBadges();
+  }
+  function renderBadges(){
+    document.querySelectorAll('.badge').forEach(b=>{
+      const key=b.getAttribute('data-badge');
+      b.classList.toggle('unlocked', !!state.badges[key]);
+    });
+  }
+  function checkPerfectBadge(){
+    const allPerfect = [1,2,3,4,5].every(n=>{
+      const res = document.getElementById(`quiz${n}-result`).textContent;
+      return res.includes(`Puntuación: ${state.quizzes[n].length}/${state.quizzes[n].length}`);
+    });
+    if(allPerfect) unlockBadge('perfect');
+  }
+
+  // Juegos: Drag & Drop
+  const drags = document.querySelectorAll('.draggable');
+  const drops = document.querySelectorAll('.dropzone');
+  drags.forEach(d=>{
+    d.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', d.getAttribute('data-key')); });
+  });
+  drops.forEach(z=>{
+    z.addEventListener('dragover', e=>e.preventDefault());
+    z.addEventListener('drop', e=>{
+      e.preventDefault();
+      const key=e.dataTransfer.getData('text/plain');
+      z.textContent = z.textContent + ' ← ' + key;
+      z.setAttribute('data-dropped', key);
+    });
+  });
+  function checkMatches(){
+    let ok=0; drops.forEach(z=>{ if(z.getAttribute('data-accept')===z.getAttribute('data-dropped')) ok++; });
+    const msg = (ok===drops.length) ? '¡Todo correcto!' : `Acertaste ${ok}/${drops.length}.`;
+    document.getElementById('matchResult').textContent=msg;
+    if(ok===drops.length){ state.score += 10; updateTop(); }
+  }
+
+  // Juego cronometrado
+  let timeLeft=25; const tEl=document.getElementById('timer');
+  const tInt=setInterval(()=>{
+    if(document.getElementById('view-juegos').style.display==='block'){
+      timeLeft = Math.max(0, timeLeft-1); tEl.textContent=timeLeft;
+      if(timeLeft===0){ clearInterval(tInt); document.getElementById('fillResult').textContent='Tiempo agotado.'; }
+    }
+  },1000);
+  function checkFillBlank(){
+    const val = (document.getElementById('fillBlank').value||'').trim().toLowerCase();
+    const ok = ['no consumir','descartar','evitar consumir','no comer'].includes(val);
+    document.getElementById('fillResult').textContent = ok ? 'Correcto.' : 'Incorrecto: la opción segura es no consumir.';
+    if(ok){ state.score += 5; updateTop(); }
+  }
+
+  // Glosario dinámico (Reconocimiento)
+  const glossaryData = [
+    { term:'Sombrero', def:'Parte superior del basidioma; su forma y textura ayudan a identificar.' },
+    { term:'Láminas', def:'Estructuras bajo el sombrero donde se producen las esporas (Pleurotus, Agaricus).' },
+    { term:'Poros', def:'Superficie con tubos (Boletus); alternativa a láminas.' },
+    { term:'Pie (estípite)', def:'Soporte del sombrero; puede presentar anillo o bulbo.' },
+    { term:'Anillo', def:'Membrana en el pie (velo parcial); su presencia guía la identificación.' },
+    { term:'Volva', def:'Estructura en la base a modo de saco (resto del velo universal); alerta de riesgo.' },
+    { term:'Esporada', def:'Color del polvo de esporas; se obtiene dejando el sombrero sobre papel.' },
+    { term:'Oxidación', def:'Cambio de color al corte/exposición; útil en algunos géneros.' },
+    { term:'Pleurotus', def:'Género comestible común, láminas blancas, sin anillo ni volva.' },
+    { term:'Agaricus', def:'Género comestible cultivado; láminas rosadas→pardas, anillo presente.' }
+  ];
+  function renderGlossary(){
+    const gl = document.getElementById('glossary');
+    if(!gl) return;
+    gl.innerHTML='';
+    glossaryData.forEach(g=>{
+      const d=document.createElement('div'); d.className='term';
+      d.innerHTML=`<strong>${g.term}</strong><div class="definition">${g.def}</div>`;
+      d.addEventListener('click',()=>{ const def=d.querySelector('.definition'); def.style.display= def.style.display==='none'?'block':'none'; });
+      gl.appendChild(d);
+    });
+  }
+  renderGlossary();
+
+  // Línea de tiempo (Reconocimiento)
+  const timelineData = [
+    { year:'Siglo XIX', text:'Primeras guías sistemáticas de identificación macroscópica.' },
+    { year:'1950–1970', text:'Popularización de especies cultivadas (Agaricus, Pleurotus) y criterios prácticos.' },
+    { year:'2000–2015', text:'Expansión de claves visuales para seguridad alimentaria en mercados locales.' },
+    { year:'2016–2025', text:'Integración de pruebas sencillas (esporada) y difusión de protocolos de reconocimiento seguro.' }
+  ];
+  function renderTimeline(){
+    const tl = document.getElementById('timeline'); if(!tl) return;
+    tl.innerHTML='';
+    timelineData.forEach(ev=>{
+      const e=document.createElement('div'); e.className='event';
+      e.innerHTML=`<strong>${ev.year}</strong><p>${ev.text}</p>`;
+      tl.appendChild(e);
+    });
+  }
+  renderTimeline();
+
+  // Simulador
+  function runSim(){
+    const genus = document.getElementById('simGenus').value;
+    const t = +document.getElementById('simTemp').value;
+    const h = +document.getElementById('simHum').value;
+    const s = +document.getElementById('simSpawn').value;
+    const opt = genus==='pleurotus' ? {t:[18,24], h:[85,95]} : {t:[20,26], h:[80,90]};
+    const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
+    const midT=(opt.t[0]+opt.t[1])/2, midH=(opt.h[0]+opt.h[1])/2;
+    const distT = Math.max(0, Math.abs(t-midT) - (opt.t[1]-opt.t[0])/2);
+    const distH = Math.max(0, Math.abs(h-midH) - (opt.h[1]-opt.h[0])/2);
+    const base = 70;
+    const penalty = distT*3 + distH*0.8;
+    const spawnAdj = clamp(s,2,12)*2;
+    const yield = clamp(Math.round(base - penalty + spawnAdj), 0, 100);
+    const quality = yield>80?'Alta': yield>50?'Media':'Baja';
+    document.getElementById('simOut').innerHTML = `
+      <strong>Rendimiento estimado:</strong> ${yield}/100<br/>
+      <strong>Calidad esperada:</strong> ${quality}<br/>
+      <small>Consejo: ajusta temperatura, humedad y spawn al rango óptimo del género seleccionado.</small>
+    `;
+    state.score += 5; updateTop();
+  }
+
+  // Progreso view
+  function renderProgress(){
+    const ul=document.getElementById('progressList');
+    ul.innerHTML='';
+    [1,2,3,4,5].forEach(n=>{
+      const li=document.createElement('li');
+      li.textContent = `Módulo ${n}: ${state.completedModules[n]?'Completado ✅':'Pendiente ⏳'}`;
+      ul.appendChild(li);
+    });
+    const bv = document.getElementById('badgesView'); bv.innerHTML='';
+    Object.keys(state.badges).forEach(k=>{
+      const b=document.createElement('div'); b.className='badge '+(state.badges[k]?'unlocked':''); b.textContent=k;
+      bv.appendChild(b);
+    });
+  }
+
+  // Inicial
+  updateTop(); updateProgress();
+</script>
+</body>
+</html>
